@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Relatórios Titans</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0e1320;
+    --card: #161d2e;
+    --borda: #2a3552;
+    --texto: #e9edf6;
+    --suave: #9aa6c0;
+    --ouro: #f2b705;
+    --ouro-txt: #1a1400;
+    --erro: #ff6b6b;
+    --erro-bg: #3a1a20;
+    --ok: #3ddc97;
+    --ok-bg: #12301f;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f3f5fa;
+      --card: #ffffff;
+      --borda: #d5dbea;
+      --texto: #141a2b;
+      --suave: #5b6785;
+      --ouro: #e0a800;
+      --ouro-txt: #1a1400;
+      --erro: #c62828;
+      --erro-bg: #fdecec;
+      --ok: #1b8f5a;
+      --ok-bg: #e6f6ee;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .app { max-width: 640px; margin: 0 auto; }
+
+  header h1 { margin: 4px 0 4px; font-size: 1.5rem; }
+  header p { margin: 0 0 18px; color: var(--suave); font-size: .95rem; }
+
+  .caixa {
+    background: var(--card);
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .caixa.erro { border-color: var(--erro); }
+  .caixa-topo {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .rot { font-weight: 600; font-size: .95rem; }
+  .rem {
+    width: 40px; height: 40px; margin: -6px -6px -6px 0;
+    border: 0; border-radius: 10px; background: transparent;
+    color: var(--suave); font-size: 1.6rem; line-height: 1; cursor: pointer;
+  }
+  .rem[hidden] { display: none; }
+  .rem:active { background: var(--borda); }
+
+  textarea {
+    display: block;
+    width: 100%;
+    font: inherit;
+    font-size: 16px; /* evita zoom automático ao digitar no iOS */
+    color: var(--texto);
+    background: transparent;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 10px 12px;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--ouro); outline-offset: 0; border-color: transparent; }
+  textarea::placeholder { color: var(--suave); opacity: .8; }
+  .caixa.erro textarea { border-color: var(--erro); }
+
+  .linha-add { display: flex; justify-content: center; margin: 6px 0 18px; }
+  .btn-add {
+    width: 52px; height: 52px; border-radius: 50%;
+    border: 2px solid var(--ouro); background: transparent; color: var(--ouro);
+    font-size: 2rem; line-height: 1; cursor: pointer; padding: 0 0 4px;
+  }
+  .btn-add:active { background: var(--ouro); color: var(--ouro-txt); }
+
+  .btn {
+    display: block; width: 100%; min-height: 52px;
+    border-radius: 12px; border: 0; font: inherit; font-weight: 700;
+    font-size: 1.05rem; cursor: pointer; padding: 12px 16px;
+  }
+  .btn.prim { background: var(--ouro); color: var(--ouro-txt); }
+  .btn.prim:active { filter: brightness(.9); }
+  .btn.sec {
+    background: transparent; color: var(--texto);
+    border: 1.5px solid var(--borda); margin-top: 10px;
+  }
+  .btn.sec:active { background: var(--borda); }
+  .btn.sec.feito { border-color: var(--ok); color: var(--ok); }
+  .btn.sec.falha { border-color: var(--erro); color: var(--erro); }
+
+  .btn-link {
+    display: block; margin: 14px auto 0; padding: 10px 14px;
+    background: none; border: 0; color: var(--suave);
+    font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer;
+  }
+
+  .mes {
+    background: var(--card);
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+  .mes h2 { margin: 0 0 2px; font-size: 1rem; }
+  .mes h3 { margin: 0 0 8px; font-size: .95rem; }
+  .mes .dica { margin: 0 0 12px; color: var(--suave); font-size: .85rem; }
+  .mes .dica-campo { display: block; margin-top: 4px; color: var(--suave); font-size: .8rem; font-weight: 400; }
+  .mes .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .mes .campo { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 14px; }
+  .mes .grade .campo { margin-bottom: 0; }
+  .mes .campo:last-child { margin-bottom: 0; }
+  .mes input {
+    display: block; width: 100%; min-height: 46px; margin-top: 6px;
+    font: inherit; font-size: 16px; font-weight: 400; color: var(--texto);
+    background: transparent; border: 1px solid var(--borda);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .mes input:focus { outline: 2px solid var(--ouro); outline-offset: 0; border-color: transparent; }
+  .mes input.erro { border-color: var(--erro); }
+
+  #resultado { margin-top: 22px; }
+  .painel {
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    border: 1px solid var(--borda); background: var(--card);
+  }
+  .painel.erro { border-color: var(--erro); background: var(--erro-bg); }
+  .painel.ok { border-color: var(--ok); background: var(--ok-bg); }
+  .painel h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  .painel.erro h2 { color: var(--erro); }
+  .painel ul { margin: 6px 0 0; padding-left: 20px; }
+  .painel li { margin-bottom: 6px; }
+  .painel p { margin: 0; }
+
+  .saida {
+    background: var(--card); border: 1px solid var(--borda);
+    border-radius: 14px; padding: 12px; margin-bottom: 14px;
+  }
+  .saida h2 { margin: 0 0 8px; font-size: 1rem; }
+  .saida textarea { resize: none; white-space: pre-wrap; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>📊 Relatórios Titans</h1>
+    <p>Cole o relatório de cada consultor em uma caixa. Use o + para adicionar mais caixas.</p>
+  </header>
+
+  <noscript><div class="painel erro"><h2>JavaScript desativado</h2><p>Ative o JavaScript do navegador para usar esta página.</p></div></noscript>
+
+  <main>
+    <div id="caixas"></div>
+
+    <div class="linha-add">
+      <button type="button" id="btnAdd" class="btn-add" aria-label="Adicionar outra caixa" title="Adicionar outra caixa">+</button>
+    </div>
+
+    <section class="mes" aria-labelledby="mesTitulo">
+      <h2 id="mesTitulo">Dados do mês</h2>
+      <p class="dica">Usados no relatório com bancos e meta. Campo vazio conta como 0.</p>
+
+      <h3>Bancos</h3>
+      <div class="grade">
+        <label class="campo">Banco do Brasil
+          <input id="mBB" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label class="campo">Caixa
+          <input id="mCX" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label class="campo">Santander
+          <input id="mSA" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label class="campo">Bradesco
+          <input id="mBR" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+      </div>
+
+      <label class="campo">Vendas acumuladas do mês (R$)
+        <input id="mAcum" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+        <span class="dica-campo">Sem as vendas de hoje: elas são somadas automaticamente.</span>
+      </label>
+
+      <label class="campo">Total para cancelar (R$)
+        <input id="mCanc" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      </label>
+    </section>
+
+    <button type="button" id="btnGerar" class="btn prim">Gerar relatórios</button>
+    <button type="button" id="btnLimpar" class="btn-link">Limpar tudo</button>
+
+    <section id="resultado" aria-live="polite"></section>
+  </main>
+</div>
+
+<script>
+'use strict';
+
+// ===== LOGICA (sem DOM) =====
+
+// Cada campo do relatório. "rx" é aplicado no INÍCIO da linha, já sem acentos e em minúsculas,
+// então o texto exato do rótulo não precisa ser idêntico (maiúsculas, acentos, traços e espaços variam).
+const CAMPOS = [
+  { chave: 'data',      nome: 'Data',                                tipo: 'data',  obrig: true,  rx: 'data(?![a-z0-9])' },
+  { chave: 'consultor', nome: 'Consultor',                           tipo: 'nome',  obrig: true,  rx: 'consultor(?:a|\\(a\\))?(?![a-z0-9])' },
+  { chave: 'lf',        nome: 'Abordagens – Listas frias',           tipo: 'int',   obrig: true,  rx: 'abordagens?\\W+listas?\\W+(?:de\\W+)?frias?' },
+  { chave: 'lp',        nome: 'Abordagens – Listas de patrocinados', tipo: 'int',   obrig: true,  rx: 'abordagens?\\W+listas?\\W+(?:de\\W+)?patrocinados?' },
+  { chave: 'pr',        nome: 'Patrocinados recebidos',              tipo: 'int',   obrig: true,  rx: 'patrocinados?\\W+recebidos?' },
+  { chave: 'ind',       nome: 'Indicações',                          tipo: 'int',   obrig: false, rx: 'indicac(?:ao|oes)' },
+  { chave: 'lig',       nome: 'Ligações feitas',                     tipo: 'int',   obrig: false, rx: 'ligac(?:ao|oes)\\W+feitas?' },
+  { chave: 'liga',      nome: 'Ligações atendidas',                  tipo: 'int',   obrig: false, rx: 'ligac(?:ao|oes)\\W+atendidas?' },
+  { chave: 'pp',        nome: 'Passo a passo realizados',            tipo: 'int',   obrig: true,  rx: 'passo\\W*a\\W*passo(?:\\W+realizados?)?' },
+  { chave: 'cfDia',     nome: 'Contratos fechados no dia',           tipo: 'int',   obrig: false, rx: 'contratos?\\W+fechados?\\W+(?:no|do|de)\\W+dia' },
+  { chave: 'ca',        nome: 'Contratos em andamento',              tipo: 'int',   obrig: false, rx: 'contratos?\\W+em\\W+andamento' },
+  { chave: 'cfTotal',   nome: 'Total de contratos fechados',         tipo: 'int',   obrig: false, rx: 'total\\W+(?:de\\W+)?contratos?\\W+fechados?' },
+  { chave: 'rs',        nome: 'Total de prestações de serviço',      tipo: 'reais', obrig: true,  rx: '(?:total\\W+(?:de\\W+)?)?prestac(?:ao|oes)\\W+(?:de\\W+)?servicos?(?:[ \\t]+[a-z]+(?![a-z$]))*' }
+];
+CAMPOS.forEach(function (c) { c.re = new RegExp('^[^a-z0-9]*(?:' + c.rx + ')'); });
+
+function limpar(s) {
+  return s
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\uFF1A/g, ':')
+    .normalize('NFC');
+}
+
+function semAcento(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function normNome(s) {
+  return semAcento(s).replace(/\s+/g, ' ').trim();
+}
+
+// Descobre qual campo a linha representa e devolve o "resto" da linha (o valor bruto).
+function identificar(linha) {
+  var base = semAcento(linha);
+  for (var i = 0; i < CAMPOS.length; i++) {
+    var c = CAMPOS[i];
+    var m = c.re.exec(base);
+    if (m) {
+      var corte = m[0].length;
+      if (base.length !== linha.length) { // segurança: texto com decomposição estranha
+        var p = linha.indexOf(':');
+        corte = p >= 0 ? p + 1 : linha.length;
+      }
+      return { campo: c, bruto: linha.slice(corte) };
+    }
+  }
+  return null;
+}
+
+function limparValor(bruto) {
+  var v = bruto.replace(/[{}*_~`]/g, '');
+  v = v.replace(/^[\s:=]+/, '').replace(/^[\u2013\u2014]\s*/, '').replace(/^-\s+/, '');
+  return v.replace(/\s+/g, ' ').trim();
+}
+
+function diasNoMes(mes, ano) { return new Date(ano, mes, 0).getDate(); }
+
+function parseData(v, ano) {
+  var m = /^(\d{1,2})\s*[.\/\-]\s*(\d{1,2})(?:\s*[.\/\-]\s*(?:\d{2}|\d{4}))?\s*[.\/\-]?$/.exec(v);
+  if (!m) return null;
+  var d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+  if (mo < 1 || mo > 12 || d < 1 || d > diasNoMes(mo, ano)) return null;
+  return { d: d, m: mo };
+}
+
+function parseInteiro(v) {
+  if (v === '') return { ok: true, valor: 0 };
+  if (/^\d+$/.test(v)) return { ok: true, valor: parseInt(v, 10) };
+  return { ok: false };
+}
+
+// Aceita N,DD  N.DD  N.NNN,DD  (e inteiros puros, e "R$" na frente). Devolve centavos.
+function parseReais(v) {
+  var s = v.replace(/^r\$\s*/i, '').replace(/\s+/g, '');
+  if (s === '') return { ok: true, centavos: 0 };
+  var inteiro, dec = '', m;
+  if (/^\d+$/.test(s)) {
+    inteiro = s;
+  } else if ((m = /^(\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(s))) {
+    inteiro = m[1].replace(/\./g, ''); dec = m[2] || '';
+  } else if ((m = /^(\d+),(\d{1,2})$/.exec(s))) {
+    inteiro = m[1]; dec = m[2];
+  } else if ((m = /^(\d+)\.(\d{1,2})$/.exec(s))) {
+    inteiro = m[1]; dec = m[2];
+  } else {
+    return { ok: false };
+  }
+  while (dec.length < 2) dec += '0';
+  return { ok: true, centavos: parseInt(inteiro, 10) * 100 + parseInt(dec, 10) };
+}
+
+function fmtReais(centavos) {
+  var inteiro = Math.floor(centavos / 100);
+  var dec = String(centavos % 100);
+  if (dec.length < 2) dec = '0' + dec;
+  return String(inteiro).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + dec;
+}
+
+function dois(n) { return n < 10 ? '0' + n : String(n); }
+function fmtDM(d) { return dois(d.d) + '/' + dois(d.m); }
+
+function listarCaixas(arr) {
+  if (arr.length === 1) return 'relatório ' + arr[0];
+  return 'relatórios ' + arr.slice(0, -1).join(', ') + ' e ' + arr[arr.length - 1];
+}
+
+// Lê UMA caixa de texto. Devolve { v: valores lidos, erros: [mensagens] }
+function lerCaixa(texto, ano) {
+  var erros = [], v = {}, achados = {};
+  var linhas = texto.split(/\r\n|\r|\n/);
+
+  linhas.forEach(function (bruta) {
+    var linha = limpar(bruta);
+    if (linha.trim() === '') return;
+    var id = identificar(linha);
+    if (!id) return; // linhas desconhecidas (títulos, emojis, etc.) são ignoradas
+    var ch = id.campo.chave;
+    if (achados[ch]) {
+      if (!achados[ch].repetido) {
+        achados[ch].repetido = true;
+        erros.push('O campo "' + id.campo.nome + '" aparece mais de uma vez. Parece haver mais de um relatório nesta caixa; coloque um relatório por caixa (botão +).');
+      }
+      return;
+    }
+    achados[ch] = { bruto: id.bruto, repetido: false };
+  });
+
+  CAMPOS.forEach(function (c) {
+    var a = achados[c.chave];
+    if (!a) {
+      if (c.obrig) erros.push('Campo "' + c.nome + '" não encontrado.');
+      return;
+    }
+    if (a.repetido) return;
+    var val = limparValor(a.bruto);
+
+    if (c.tipo === 'data') {
+      var d = val === '' ? null : parseData(val, ano);
+      if (!d) erros.push('"Data": ' + (val === '' ? 'não informada.' : '"' + val + '" não é uma data válida (use DD.MM ou DD/MM).'));
+      else v.data = d;
+    } else if (c.tipo === 'nome') {
+      if (val === '') erros.push('"Consultor": informe o nome.');
+      else v.consultor = val;
+    } else if (c.tipo === 'int') {
+      var r = parseInteiro(val);
+      if (!r.ok) erros.push('"' + c.nome + '": "' + val + '" não é um número inteiro (ou deixe vazio).');
+      else v[c.chave] = r.valor;
+    } else if (c.tipo === 'reais') {
+      var rr = parseReais(val);
+      if (!rr.ok) erros.push('"' + c.nome + '": "' + val + '" não é um valor válido (use formatos como 1234,56, 1.234,56 ou 1234.56).');
+      else v[c.chave] = rr.centavos;
+    }
+  });
+
+  // Contratos fechados: basta um dos dois campos. Se só um veio, vale para os dois usos.
+  // Se vieram os dois, a checagem de igualdade é feita em processar().
+  if (!achados.cfDia && !achados.cfTotal) {
+    erros.push('Campo "Contratos fechados no dia" (ou "Total de contratos fechados") não encontrado.');
+  } else {
+    if (!achados.cfTotal && v.cfDia !== undefined) v.cfTotal = v.cfDia;
+    if (!achados.cfDia && v.cfTotal !== undefined) v.cfDia = v.cfTotal;
+  }
+
+  return { v: v, erros: erros };
+}
+
+// Recebe a lista de textos (um por caixa) e o ano atual.
+// Devolve { vazio } | { erros, caixasComErro } | { out1, out2, lidos, data }
+function processar(textos, ano) {
+  var caixas = [];
+  textos.forEach(function (t, i) { if (t.trim() !== '') caixas.push({ n: i + 1, texto: t }); });
+  if (!caixas.length) return { vazio: true, erros: [], caixasComErro: [] };
+
+  var erros = [], comErro = {}, lidas = [];
+
+  caixas.forEach(function (cx) {
+    var r = lerCaixa(cx.texto, ano);
+    r.erros.forEach(function (msg) { erros.push({ caixa: cx.n, msg: msg }); comErro[cx.n] = true; });
+    lidas.push({ n: cx.n, v: r.v });
+  });
+
+  // Datas diferentes
+  var grupos = {}, ordem = [];
+  lidas.forEach(function (l) {
+    if (!l.v.data) return;
+    var k = fmtDM(l.v.data);
+    if (!grupos[k]) { grupos[k] = []; ordem.push(k); }
+    grupos[k].push(l.n);
+  });
+  if (ordem.length > 1) {
+    var partes = ordem.map(function (k) { return k + ' (' + listarCaixas(grupos[k]) + ')'; });
+    erros.push({ caixa: null, msg: 'As datas dos relatórios não são iguais: ' + partes.join('; ') + '. Corrija para que todos tenham a mesma data.' });
+    ordem.forEach(function (k) { grupos[k].forEach(function (n) { comErro[n] = true; }); });
+  }
+
+  // Consultores repetidos
+  var nomes = {}, ordemNomes = [];
+  lidas.forEach(function (l) {
+    if (!l.v.consultor) return;
+    var k = normNome(l.v.consultor);
+    if (!nomes[k]) { nomes[k] = { nome: l.v.consultor, caixas: [] }; ordemNomes.push(k); }
+    nomes[k].caixas.push(l.n);
+  });
+  ordemNomes.forEach(function (k) {
+    if (nomes[k].caixas.length > 1) {
+      erros.push({ caixa: null, msg: 'Consultor repetido: "' + nomes[k].nome + '" aparece nos ' + listarCaixas(nomes[k].caixas) + '.' });
+      nomes[k].caixas.forEach(function (n) { comErro[n] = true; });
+    }
+  });
+
+  // Contratos do dia x total
+  lidas.forEach(function (l) {
+    if (l.v.cfDia !== undefined && l.v.cfTotal !== undefined && l.v.cfDia !== l.v.cfTotal) {
+      var quem = l.v.consultor ? ' (' + l.v.consultor + ')' : '';
+      erros.push({ caixa: l.n, msg: '"Contratos fechados no dia" (' + l.v.cfDia + ') é diferente de "Total de contratos fechados" (' + l.v.cfTotal + ')' + quem + '.' });
+      comErro[l.n] = true;
+    }
+  });
+
+  if (erros.length) {
+    return { erros: erros, caixasComErro: Object.keys(comErro).map(Number) };
+  }
+
+  // ----- Tudo certo: monta os relatórios -----
+  var data = lidas[0].v.data;
+  var tot = { lf: 0, lp: 0, pr: 0, pp: 0, cf: 0, rs: 0 };
+  lidas.forEach(function (l) {
+    tot.lf += l.v.lf; tot.lp += l.v.lp; tot.pr += l.v.pr;
+    tot.pp += l.v.pp; tot.cf += l.v.cfTotal; tot.rs += l.v.rs;
+  });
+
+  var out1 = [
+    '📊 RELATÓRIO TITANS',
+    'Atualizado em ' + fmtDM(data) + '/' + ano,
+    '',
+    'Abordagens – Listas frias: ' + tot.lf,
+    'Abordagens – Listas de patrocinados: ' + tot.lp,
+    'Patrocinados recebidos: ' + tot.pr,
+    'Passo a passo realizados: ' + tot.pp,
+    'Contratos fechados: ' + tot.cf,
+    'Prestações de serviço: ' + fmtReais(tot.rs)
+  ].join('\n');
+
+  var linhasVendas = lidas.map(function (l) {
+    var n = l.v.cfDia;
+    return l.v.consultor + ': ' + n + ' ' + (n === 1 ? 'contrato' : 'contratos') + ' - R$ ' + fmtReais(l.v.rs);
+  });
+
+  var out2 = [
+    '📊 TITANS - VENDAS DE HOJE ' + fmtDM(data),
+    ''
+  ].concat(linhasVendas).concat([
+    '',
+    '💰 Total de vendas: R$ ' + fmtReais(tot.rs)
+  ]).join('\n');
+
+  return { out1: out1, out2: out2, lidos: lidas.length, data: fmtDM(data), tot: tot, dm: data, ano: ano };
+}
+
+// ----- Dados do mês (campos separados, fora das caixas de texto) -----
+
+var META_CENTAVOS = 30000000; // R$ 300.000,00
+
+var EXTRAS = [
+  { chave: 'bb',   id: 'mBB',   nome: 'Banco do Brasil',          tipo: 'int' },
+  { chave: 'cx',   id: 'mCX',   nome: 'Caixa',                    tipo: 'int' },
+  { chave: 'sa',   id: 'mSA',   nome: 'Santander',                tipo: 'int' },
+  { chave: 'br',   id: 'mBR',   nome: 'Bradesco',                 tipo: 'int' },
+  { chave: 'acum', id: 'mAcum', nome: 'Vendas acumuladas do mês', tipo: 'reais' },
+  { chave: 'canc', id: 'mCanc', nome: 'Total para cancelar',      tipo: 'reais' }
+];
+
+// brutos: { bb, cx, sa, br, acum, canc } com o texto digitado. Vazio vale 0.
+// Devolve { v: valores (inteiros / centavos), erros: [{ id, msg }] }
+function lerExtras(brutos) {
+  var v = {}, erros = [];
+  EXTRAS.forEach(function (c) {
+    var val = limparValor(limpar(String(brutos[c.chave] == null ? '' : brutos[c.chave])));
+    if (c.tipo === 'int') {
+      var r = parseInteiro(val);
+      if (!r.ok) erros.push({ id: c.id, msg: '"' + c.nome + '": "' + val + '" não é um número inteiro (ou deixe vazio).' });
+      else v[c.chave] = r.valor;
+    } else {
+      var rr = parseReais(val);
+      if (!rr.ok) erros.push({ id: c.id, msg: '"' + c.nome + '": "' + val + '" não é um valor válido (use formatos como 1234,56, 1.234,56 ou 1234.56).' });
+      else v[c.chave] = rr.centavos;
+    }
+  });
+  return { v: v, erros: erros };
+}
+
+function espacos(n) { return new Array(n + 1).join(' '); }
+
+// tot/dm/ano vêm de processar(); ex vem de lerExtras().v
+function montarRelatorio3(tot, dm, ano, ex) {
+  var vm = ex.acum + tot.rs;                       // acumulado + prestações de hoje
+  var fm = Math.max(META_CENTAVOS - vm, 0);        // meta - VM (não fica negativo)
+  return [
+    '📊 RELATÓRIO TITANS',
+    'Atualizado em ' + fmtDM(dm) + '/' + ano,
+    '',
+    'Abordagens – Listas frias: ' + tot.lf,
+    'Abordagens – Listas de patrocinados: ' + tot.lp,
+    'Patrocinados recebidos: ' + tot.pr,
+    'Total de abordagens feitas: ' + (tot.lf + tot.lp),
+    'Passo a passo realizados: ' + tot.pp,
+    'Contratos fechados: ' + tot.cf,
+    'Prestações de serviço: R$ ' + fmtReais(tot.rs),
+    '',
+    '',
+    '',
+    '',
+    '🟨 Banco do Brasil - ' + ex.bb,
+    '🟦 Caixa - ' + ex.cx,
+    '🔴 Santander - ' + ex.sa,
+    '🔴 Bradesco - ' + ex.br,
+    '',
+    ' 🚀🚨Vendas no mês: 🚀🚨',
+    espacos(12) + 'R$ ' + fmtReais(vm),
+    '',
+    '🚨💰 Total para cancelar: 🚨💰',
+    espacos(17) + 'R$ ' + fmtReais(ex.canc),
+    '',
+    espacos(9) + '🎯 META DO MÊS:',
+    espacos(13) + 'R$ ' + fmtReais(META_CENTAVOS),
+    '',
+    espacos(4) + '📉 FALTA PARA A META:',
+    espacos(14) + 'R$ ' + fmtReais(fm)
+  ].join('\n');
+}
+
+// ===== FIM LOGICA =====
+
+
+// ===== INTERFACE =====
+(function () {
+  var listaCaixas = document.getElementById('caixas');
+  var resultado = document.getElementById('resultado');
+  var contador = 0;
+
+  function el(tag, cls, texto) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+
+  function atualizarCaixas() {
+    var cs = Array.prototype.slice.call(listaCaixas.children);
+    cs.forEach(function (c, i) {
+      c.querySelector('.rot').textContent = 'Relatório ' + (i + 1);
+      c.querySelector('.rem').hidden = cs.length === 1;
+    });
+  }
+
+  function criarCaixa() {
+    var n = ++contador;
+    var caixa = el('div', 'caixa');
+
+    var topo = el('div', 'caixa-topo');
+    var rot = el('label', 'rot', 'Relatório');
+    rot.htmlFor = 't' + n;
+    var rem = el('button', 'rem', '×');
+    rem.type = 'button';
+    rem.setAttribute('aria-label', 'Remover esta caixa');
+    topo.appendChild(rot);
+    topo.appendChild(rem);
+
+    var ta = document.createElement('textarea');
+    ta.id = 't' + n;
+    ta.rows = 9;
+    ta.placeholder = 'Cole aqui o relatório do consultor (Data, Consultor, Abordagens, ...)';
+    ta.spellcheck = false;
+    ta.setAttribute('autocomplete', 'off');
+    ta.setAttribute('autocorrect', 'off');
+    ta.setAttribute('autocapitalize', 'off');
+
+    ta.addEventListener('input', function () { caixa.classList.remove('erro'); });
+    rem.addEventListener('click', function () {
+      if (ta.value.trim() !== '' && !window.confirm('Remover esta caixa e o texto dela?')) return;
+      caixa.remove();
+      resultado.textContent = '';
+      atualizarCaixas();
+    });
+
+    caixa.appendChild(topo);
+    caixa.appendChild(ta);
+    listaCaixas.appendChild(caixa);
+    atualizarCaixas();
+    return { caixa: caixa, ta: ta };
+  }
+
+  function limparMarcas() {
+    Array.prototype.forEach.call(listaCaixas.children, function (c) { c.classList.remove('erro'); });
+  }
+
+  function aviso(tipo, titulo, texto) {
+    var p = el('div', 'painel ' + tipo);
+    if (titulo) p.appendChild(el('h2', '', titulo));
+    if (texto) p.appendChild(el('p', '', texto));
+    return p;
+  }
+
+  // ---- copiar ----
+  function copiarLegado(texto) {
+    var t = document.createElement('textarea');
+    t.value = texto;
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+    document.body.appendChild(t);
+    t.focus();
+    t.select();
+    try { t.setSelectionRange(0, texto.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t);
+    return ok;
+  }
+
+  function copiar(ta, botao) {
+    var texto = ta.value;
+    var original = 'Copiar relatório';
+
+    function feedback(ok) {
+      botao.classList.remove('feito', 'falha');
+      botao.classList.add(ok ? 'feito' : 'falha');
+      botao.textContent = ok ? 'Copiado ✓' : 'Não deu para copiar. Segure no texto e copie.';
+      if (!ok) { ta.focus(); ta.select(); }
+      clearTimeout(botao._t);
+      botao._t = setTimeout(function () {
+        botao.classList.remove('feito', 'falha');
+        botao.textContent = original;
+      }, ok ? 1800 : 4000);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(
+        function () { feedback(true); },
+        function () { feedback(copiarLegado(texto)); }
+      );
+    } else {
+      feedback(copiarLegado(texto));
+    }
+  }
+
+  function bloco(titulo, texto) {
+    var w = el('div', 'saida');
+    w.appendChild(el('h2', '', titulo));
+    var ta = document.createElement('textarea');
+    ta.readOnly = true;
+    ta.value = texto;
+    ta.setAttribute('aria-label', titulo);
+    ta.rows = texto.split('\n').length;
+    w.appendChild(ta);
+    var b = el('button', 'btn sec', 'Copiar relatório');
+    b.type = 'button';
+    b.addEventListener('click', function () { copiar(ta, b); });
+    w.appendChild(b);
+    resultado.appendChild(w);
+    ta.style.height = 'auto';
+    ta.style.height = (ta.scrollHeight + 4) + 'px';
+  }
+
+  // ---- dados do mês ----
+  function lerCamposMes() {
+    var o = {};
+    EXTRAS.forEach(function (c) { o[c.chave] = document.getElementById(c.id).value; });
+    return o;
+  }
+
+  function limparMarcasMes() {
+    EXTRAS.forEach(function (c) { document.getElementById(c.id).classList.remove('erro'); });
+  }
+
+  EXTRAS.forEach(function (c) {
+    var inp = document.getElementById(c.id);
+    inp.addEventListener('input', function () { inp.classList.remove('erro'); });
+  });
+
+  // ---- gerar ----
+  function gerar() {
+    var textos = Array.prototype.map.call(listaCaixas.querySelectorAll('textarea'), function (t) { return t.value; });
+    var r = processar(textos, new Date().getFullYear());
+    var ex = lerExtras(lerCamposMes());
+
+    resultado.textContent = '';
+    limparMarcas();
+    limparMarcasMes();
+
+    if (r.vazio) {
+      resultado.appendChild(aviso('erro', 'Nada para gerar', 'Cole pelo menos um relatório em uma das caixas.'));
+    } else if ((r.erros && r.erros.length) || ex.erros.length) {
+      var p = el('div', 'painel erro');
+      p.appendChild(el('h2', '', 'Nenhum relatório foi gerado. Corrija os itens abaixo:'));
+      var ul = el('ul');
+      var itens = (r.erros || []).concat(ex.erros.map(function (e) {
+        return { caixa: null, rotulo: 'Dados do mês', msg: e.msg };
+      }));
+      itens.forEach(function (e) {
+        var li = el('li');
+        if (e.caixa) li.appendChild(el('strong', '', 'Relatório ' + e.caixa + ': '));
+        else if (e.rotulo) li.appendChild(el('strong', '', e.rotulo + ': '));
+        li.appendChild(document.createTextNode(e.msg));
+        ul.appendChild(li);
+      });
+      p.appendChild(ul);
+      resultado.appendChild(p);
+      (r.caixasComErro || []).forEach(function (n) {
+        var c = listaCaixas.children[n - 1];
+        if (c) c.classList.add('erro');
+      });
+      ex.erros.forEach(function (e) { document.getElementById(e.id).classList.add('erro'); });
+    } else {
+      resultado.appendChild(aviso('ok', null,
+        '✔ ' + r.lidos + (r.lidos === 1 ? ' relatório lido' : ' relatórios lidos') + ' (data ' + r.data + ').'));
+      bloco('Relatório geral', r.out1);
+      bloco('Vendas de hoje', r.out2);
+      bloco('Relatório com bancos e meta', montarRelatorio3(r.tot, r.dm, r.ano, ex.v));
+    }
+    resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  document.getElementById('btnAdd').addEventListener('click', function () {
+    var nova = criarCaixa();
+    nova.caixa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    nova.ta.focus({ preventScroll: true });
+  });
+
+  document.getElementById('btnGerar').addEventListener('click', gerar);
+
+  document.getElementById('btnLimpar').addEventListener('click', function () {
+    if (!window.confirm('Apagar todas as caixas e os relatórios gerados?')) return;
+    listaCaixas.textContent = '';
+    resultado.textContent = '';
+    criarCaixa();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  criarCaixa();
+})();
+</script>
+</body>
+</html>
